@@ -1,0 +1,47 @@
+name: Build Android APK and Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot and export templates
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
+
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform tools
+        run: sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Import project
+        run: godot --headless --editor --path . --quit
+
+      - name: Export Windows EXE
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-release "Windows Desktop" build/FrontlineTactics.exe
+
+      - name: Export Android APK
+        run: godot --headless --path . --export-release Android build/FrontlineTactics.apk
+
+      - name: Upload builds
+        uses: actions/upload-artifact@v4
+        with:
+          name: FrontlineTactics-Android-Windows
+          path: |
+            build/FrontlineTactics.apk
+            build/FrontlineTactics.exe
+          if-no-files-found: error
